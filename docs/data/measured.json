@@ -1,0 +1,237 @@
+{
+  "cover": {
+    "file": "assets/cover_demo.jpg",
+    "width": 640,
+    "height": 480,
+    "source": "Unsplash via picsum.photos (id 1015)"
+  },
+  "payload": {
+    "bytes": 1024,
+    "text": "The first recorded use of the term was in 1499, when Johannes Trithemius published Steganographia, a treatise on cryptography disguised as a book on magic. The word itself combines steganos (covered) with graphein (to write): the point has never been the cipher, it is the concealment of the fact that a message exists at all. The first recorded use of the term was in 1499, when Johannes Trithemius published Steganographia, a treatise on cryptography disguised as a book on magic. The word itself combines steganos (covered) with graphein (to write): the point has never been the cipher, it is the concealment of the fact that a message exists at all. The first recorded use of the term was in 1499, when Johannes Trithemius published Steganographia, a treatise on cryptography disguised as a book on magic. The word itself combines steganos (covered) with graphein (to write): the point has never been the cipher, it is the concealment of the fact that a message exists at all. The first recorded use of the term was in 1"
+  },
+  "jpeg_qualities": [
+    95,
+    90,
+    85,
+    75,
+    50
+  ],
+  "lsb": {
+    "bits_per_channel": [
+      {
+        "bits": 1,
+        "capacity_bytes": 115192,
+        "psnr_db": 71.59,
+        "ssim": 1.0,
+        "embed_ms": 16.8,
+        "ber": {
+          "95": {
+            "ber": 0.5,
+            "lost": true
+          },
+          "90": {
+            "ber": 0.5,
+            "lost": true
+          },
+          "85": {
+            "ber": 0.5,
+            "lost": true
+          },
+          "75": {
+            "ber": 0.5,
+            "lost": true
+          },
+          "50": {
+            "ber": 0.5,
+            "lost": true
+          }
+        },
+        "full_psnr_db": 51.13
+      },
+      {
+        "bits": 2,
+        "capacity_bytes": 230392,
+        "psnr_db": 68.14,
+        "ssim": 1.0,
+        "embed_ms": 9.3,
+        "ber": {
+          "95": {
+            "ber": 0.5,
+            "lost": true
+          },
+          "90": {
+            "ber": 0.5,
+            "lost": true
+          },
+          "85": {
+            "ber": 0.5,
+            "lost": true
+          },
+          "75": {
+            "ber": 0.5,
+            "lost": true
+          },
+          "50": {
+            "ber": 0.5,
+            "lost": true
+          }
+        },
+        "full_psnr_db": 44.12
+      },
+      {
+        "bits": 3,
+        "capacity_bytes": 345592,
+        "psnr_db": 63.16,
+        "ssim": 0.9999,
+        "embed_ms": 7.0,
+        "ber": {
+          "95": {
+            "ber": 0.5,
+            "lost": true
+          },
+          "90": {
+            "ber": 0.5,
+            "lost": true
+          },
+          "85": {
+            "ber": 0.5,
+            "lost": true
+          },
+          "75": {
+            "ber": 0.5,
+            "lost": true
+          },
+          "50": {
+            "ber": 0.5,
+            "lost": true
+          }
+        },
+        "full_psnr_db": 37.88
+      }
+    ],
+    "full_capacity": {
+      "bytes": 115192,
+      "psnr_db": 51.14,
+      "ssim": 0.9963
+    }
+  },
+  "steganalysis": {
+    "chi_square_p_cover": 0.0,
+    "fill_levels": [
+      {
+        "fill": 0.25,
+        "bytes": 28798,
+        "p": 0.0
+      },
+      {
+        "fill": 0.5,
+        "bytes": 57596,
+        "p": 2.89e-112
+      },
+      {
+        "fill": 0.75,
+        "bytes": 86394,
+        "p": 8.43e-21
+      },
+      {
+        "fill": 0.9,
+        "bytes": 103672,
+        "p": 0.404
+      },
+      {
+        "fill": 1.0,
+        "bytes": 115192,
+        "p": 1.0
+      }
+    ],
+    "note": "p near 1 means the LSB plane is indistinguishable from random: the signature the attack looks for."
+  },
+  "pvd": {
+    "capacity_bytes": 64157,
+    "full_psnr_db": 23.38,
+    "psnr_db": 59.66,
+    "ssim": 0.9994,
+    "embed_ms": 4.9,
+    "ber": {
+      "95": {
+        "ber": 0.5,
+        "lost": true
+      },
+      "90": {
+        "ber": 0.5,
+        "lost": true
+      },
+      "85": {
+        "ber": 0.5,
+        "lost": true
+      },
+      "75": {
+        "ber": 0.5,
+        "lost": true
+      },
+      "50": {
+        "ber": 0.5,
+        "lost": true
+      }
+    }
+  },
+  "emd": {
+    "capacity_bytes": 38392,
+    "full_psnr_db": 52.11,
+    "psnr_db": 67.8,
+    "ssim": 0.9999,
+    "embed_ms": 7.6,
+    "ber": {
+      "95": {
+        "ber": 0.5,
+        "lost": true
+      },
+      "90": {
+        "ber": 0.5,
+        "lost": true
+      },
+      "85": {
+        "ber": 0.5,
+        "lost": true
+      },
+      "75": {
+        "ber": 0.5,
+        "lost": true
+      },
+      "50": {
+        "ber": 0.5,
+        "lost": true
+      }
+    }
+  },
+  "dct": {
+    "capacity_bytes": 1792,
+    "full_psnr_db": 43.09,
+    "psnr_db": 45.48,
+    "ssim": 0.9904,
+    "embed_ms": 93.7,
+    "delta": 24.0,
+    "ber": {
+      "95": {
+        "ber": 0.0,
+        "lost": false
+      },
+      "90": {
+        "ber": 0.0,
+        "lost": false
+      },
+      "85": {
+        "ber": 0.0,
+        "lost": false
+      },
+      "75": {
+        "ber": 0.5,
+        "lost": true
+      },
+      "50": {
+        "ber": 0.5,
+        "lost": true
+      }
+    }
+  }
+}

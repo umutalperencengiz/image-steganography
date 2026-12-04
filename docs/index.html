@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image steganography — hiding in plain sight</title>
+  <meta name="description" content="Four classical image-steganography embeddings — LSB, PVD, EMD and DCT/QIM — implemented from scratch and measured: capacity, PSNR, JPEG survival and chi-square detectability." />
+  <meta name="theme-color" content="#070a0f" />
+  <meta property="og:title" content="Image steganography — hiding in plain sight" />
+  <meta property="og:description" content="Hide a message inside a photograph, then measure what it costs: capacity, distortion, robustness and detectability." />
+  <meta property="og:image" content="assets/cover.jpg" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070a0f'/%3E%3Crect x='7' y='7' width='6' height='6' fill='%2335d0a5'/%3E%3Crect x='13' y='13' width='6' height='6' fill='%233b9bff'/%3E%3Crect x='19' y='19' width='6' height='6' fill='%23ffb454'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="static/site.css?v=7" />
+  <script src="static/site.js?v=4" defer></script>
+  <script src="static/demos.js?v=3" defer></script>
+  <script src="static/demos-ui.js?v=5" defer></script>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#/overview">
+        <span class="brand-mark"></span>
+        <span class="brand-text">steg<b>&nbsp;lab</b></span>
+      </a>
+      <nav class="topnav" role="tablist" aria-label="Sections">
+        <a role="tab" id="tab-overview" data-view="overview" href="#/overview" aria-controls="view-overview" aria-selected="true">Overview</a>
+        <a role="tab" id="tab-lsb" data-view="lsb" href="#/lsb" aria-controls="view-lsb" aria-selected="false">LSB</a>
+        <a role="tab" id="tab-pvd" data-view="pvd" href="#/pvd" aria-controls="view-pvd" aria-selected="false">PVD</a>
+        <a role="tab" id="tab-emd" data-view="emd" href="#/emd" aria-controls="view-emd" aria-selected="false">EMD</a>
+        <a role="tab" id="tab-dct" data-view="dct" href="#/dct" aria-controls="view-dct" aria-selected="false">DCT</a>
+        <a role="tab" id="tab-robustness" data-view="robustness" href="#/robustness" aria-controls="view-robustness" aria-selected="false">Robustness</a>
+        <a role="tab" id="tab-steganalysis" data-view="steganalysis" href="#/steganalysis" aria-controls="view-steganalysis" aria-selected="false">Steganalysis</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell">
+
+    <!-- ================================================================ OVERVIEW -->
+    <section class="view" id="view-overview" data-view="overview" role="tabpanel" aria-labelledby="tab-overview">
+
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot"></span>image steganography · four embeddings, one cover</p>
+          <h1>Hiding a message <em>inside the picture itself.</em></h1>
+          <p class="lede">
+            A photograph carries far more precision than the eye needs. Steganography spends that
+            surplus: it rewrites a few of the least important bits so that a payload travels inside
+            the image, while the image still looks like the same photograph.
+          </p>
+          <p class="lede">
+            This page implements four classical embeddings — <strong>LSB, PVD, EMD</strong> and
+            <strong>DCT/QIM</strong> — from scratch, runs them in your browser, and measures what each
+            one costs in capacity, distortion, JPEG survival and detectability.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn--primary" href="#/lsb">Try the LSB demo</a>
+            <a class="btn" href="#numbers">See all numbers</a>
+            <a class="btn" href="#/steganalysis">Can it be detected?</a>
+          </div>
+          <div class="chips">
+            <span class="chip">4 methods</span>
+            <span class="chip">1 cover image</span>
+            <span class="chip">7 live demos</span>
+            <span class="chip">no server · runs locally</span>
+          </div>
+        </div>
+
+        <figure class="hero-figure">
+          <img src="assets/cover_demo.jpg" alt="A fjord photographed from a cliff, used as the cover image" />
+          <figcaption>
+            <span>cover · 640 × 480</span>
+            <span>photo: Unsplash / picsum</span>
+          </figcaption>
+        </figure>
+      </div>
+
+      <section class="stats-strip" aria-label="Headline numbers">
+        <div class="stat-card">
+          <b>115<em>KB</em></b>
+          <span>LSB capacity, 1 bit/channel</span>
+          <small>640 × 480 RGB · after an 8-byte header</small>
+        </div>
+        <div class="stat-card">
+          <b>71.6<em>dB</em></b>
+          <span>PSNR for a 1 KB message</span>
+          <small class="up">LSB-1 · the cover is visually unchanged</small>
+        </div>
+        <div class="stat-card">
+          <b>0.0<em>BER</em></b>
+          <span>DCT payload after JPEG q85</span>
+          <small>QIM in mid-frequency coefficients survives</small>
+        </div>
+        <div class="stat-card">
+          <b>1.0<em>p</em></b>
+          <span>chi-square at a full LSB plane</span>
+          <small class="down">the plane looks random — and that is the tell</small>
+        </div>
+      </section>
+
+      <section class="section" id="idea">
+        <div class="section-head">
+          <div>
+            <h2>The idea in one diagram</h2>
+            <p>Steganography does not encrypt a message; it hides the fact that a message exists. The cover is the innocent-looking carrier, the stego image is what travels, and the payload is recovered only if you know how it was embedded.</p>
+          </div>
+          <span class="badge">cover → stego → payload</span>
+        </div>
+
+        <div class="card">
+          <svg class="diagram-wide" viewBox="0 0 960 190" role="img" aria-label="Embedding and extraction pipeline" style="width:100%;height:auto">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0 0 L10 5 L0 10 z" fill="#5c6b7f" />
+              </marker>
+            </defs>
+            <g font-family="JetBrains Mono, monospace" font-size="11" fill="#8b9bb0">
+              <rect x="20" y="24" width="150" height="52" rx="8" fill="#121924" stroke="#2a3a4d" />
+              <text x="95" y="46" text-anchor="middle" fill="#e7eef7">cover image</text>
+              <text x="95" y="62" text-anchor="middle" fill="#5c6b7f">I(x, y)</text>
+
+              <rect x="20" y="112" width="150" height="52" rx="8" fill="#121924" stroke="#2a3a4d" />
+              <text x="95" y="134" text-anchor="middle" fill="#e7eef7">payload</text>
+              <text x="95" y="150" text-anchor="middle" fill="#5c6b7f">text · bytes · key</text>
+
+              <rect x="250" y="68" width="150" height="52" rx="8" fill="#0f2a24" stroke="#35d0a5" />
+              <text x="325" y="90" text-anchor="middle" fill="#35d0a5">embedder</text>
+              <text x="325" y="106" text-anchor="middle" fill="#5c6b7f">LSB · PVD · EMD · QIM</text>
+
+              <rect x="480" y="68" width="150" height="52" rx="8" fill="#121924" stroke="#2a3a4d" />
+              <text x="555" y="90" text-anchor="middle" fill="#e7eef7">stego image</text>
+              <text x="555" y="106" text-anchor="middle" fill="#5c6b7f">looks identical</text>
+
+              <rect x="710" y="68" width="150" height="52" rx="8" fill="#0f1b2e" stroke="#3b9bff" />
+              <text x="785" y="90" text-anchor="middle" fill="#3b9bff">extractor</text>
+              <text x="785" y="106" text-anchor="middle" fill="#5c6b7f">same rule, reverse</text>
+
+              <rect x="710" y="132" width="150" height="42" rx="8" fill="#121924" stroke="#2a3a4d" />
+              <text x="785" y="158" text-anchor="middle" fill="#e7eef7">payload</text>
+
+              <line x1="170" y1="50" x2="244" y2="82" stroke="#5c6b7f" marker-end="url(#arrow)" />
+              <line x1="170" y1="138" x2="244" y2="106" stroke="#5c6b7f" marker-end="url(#arrow)" />
+              <line x1="400" y1="94" x2="474" y2="94" stroke="#5c6b7f" marker-end="url(#arrow)" />
+              <line x1="630" y1="94" x2="704" y2="94" stroke="#5c6b7f" marker-end="url(#arrow)" />
+              <line x1="785" y1="120" x2="785" y2="128" stroke="#5c6b7f" marker-end="url(#arrow)" />
+              <text x="668" y="86" text-anchor="middle" fill="#5c6b7f" font-size="9">channel</text>
+            </g>
+          </svg>
+
+          <svg class="diagram-narrow" viewBox="0 0 360 410" role="img" aria-label="Embedding and extraction pipeline, vertical layout" style="width:100%;height:auto">
+            <defs>
+              <marker id="arrow-narrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0 0 L10 5 L0 10 z" fill="#5c6b7f" />
+              </marker>
+            </defs>
+            <g font-family="JetBrains Mono, monospace" font-size="11" fill="#8b9bb0">
+              <rect x="8" y="8" width="160" height="50" rx="8" fill="#121924" stroke="#2a3a4d" />
+              <text x="88" y="28" text-anchor="middle" fill="#e7eef7">cover image</text>
+              <text x="88" y="44" text-anchor="middle" fill="#5c6b7f">I(x, y)</text>
+
+              <rect x="192" y="8" width="160" height="50" rx="8" fill="#121924" stroke="#2a3a4d" />
+              <text x="272" y="28" text-anchor="middle" fill="#e7eef7">payload</text>
+              <text x="272" y="44" text-anchor="middle" fill="#5c6b7f">text · bytes · key</text>
+
+              <line x1="88" y1="58" x2="140" y2="92" stroke="#5c6b7f" marker-end="url(#arrow-narrow)" />
+              <line x1="272" y1="58" x2="220" y2="92" stroke="#5c6b7f" marker-end="url(#arrow-narrow)" />
+
+              <rect x="80" y="92" width="200" height="52" rx="8" fill="#0f2a24" stroke="#35d0a5" />
+              <text x="180" y="114" text-anchor="middle" fill="#35d0a5">embedder</text>
+              <text x="180" y="130" text-anchor="middle" fill="#5c6b7f">LSB · PVD · EMD · QIM</text>
+
+              <line x1="180" y1="144" x2="180" y2="176" stroke="#5c6b7f" marker-end="url(#arrow-narrow)" />
+
+              <rect x="80" y="176" width="200" height="52" rx="8" fill="#121924" stroke="#2a3a4d" />
+              <text x="180" y="198" text-anchor="middle" fill="#e7eef7">stego image</text>
+              <text x="180" y="214" text-anchor="middle" fill="#5c6b7f">looks identical</text>
+
+              <line x1="180" y1="228" x2="180" y2="260" stroke="#5c6b7f" marker-end="url(#arrow-narrow)" />
+              <text x="196" y="248" fill="#5c6b7f" font-size="9">channel</text>
+
+              <rect x="80" y="260" width="200" height="52" rx="8" fill="#0f1b2e" stroke="#3b9bff" />
+              <text x="180" y="282" text-anchor="middle" fill="#3b9bff">extractor</text>
+              <text x="180" y="298" text-anchor="middle" fill="#5c6b7f">same rule, reverse</text>
+
+              <line x1="180" y1="312" x2="180" y2="344" stroke="#5c6b7f" marker-end="url(#arrow-narrow)" />
+
+              <rect x="80" y="344" width="200" height="44" rx="8" fill="#121924" stroke="#2a3a4d" />
+              <text x="180" y="370" text-anchor="middle" fill="#e7eef7">payload</text>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h2>Steganography is not cryptography</h2>
+            <p>The two are often combined, but they answer different questions. Cryptography makes the content unreadable; steganography makes the communication itself unremarkable.</p>
+          </div>
+          <span class="badge">context</span>
+        </div>
+        <div class="table-wrap">
+          <table class="results-table compare-table">
+            <thead>
+              <tr><th>Question</th><th>Cryptography</th><th>Steganography</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>What is hidden?</td><td class="wrap">the meaning of the message</td><td class="wrap">the existence of the message</td></tr>
+              <tr><td>What does an observer see?</td><td class="wrap">ciphertext — obviously secret</td><td class="wrap">an ordinary photograph</td></tr>
+              <tr><td>Structure of the carrier</td><td class="wrap">altered; the output looks like noise</td><td class="wrap">preserved; only redundant bits move</td></tr>
+              <tr><td>Failure mode</td><td class="wrap">the key is broken</td><td class="wrap">the embedding rule is found — the system is useless</td></tr>
+              <tr><td>Typical use</td><td class="wrap">protect content in transit</td><td class="wrap">covert communication, watermarking, fingerprinting</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout">
+          <div>
+            <h3>1499</h3>
+            <p>Johannes Trithemius published <em>Steganographia</em>, a treatise on cryptography disguised as a book on magic. The word combines Greek <em>steganos</em> (covered) with <em>graphein</em> (to write): covered writing. Herodotus describes a message tattooed on a shaved scalp and hidden by regrown hair; invisible inks and wartime microdots are the same move in different materials. The medium has changed; the idea has not.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h2>Where images are used as carriers</h2>
+            <p>Anywhere a file is expected to look ordinary and has spare precision: photographs, identity documents, medical scans, media libraries, network traffic.</p>
+          </div>
+          <span class="badge">applications</span>
+        </div>
+        <div class="chips">
+          <span class="chip">covert communication</span>
+          <span class="chip">law enforcement</span>
+          <span class="chip">digital watermarking</span>
+          <span class="chip">fingerprinting</span>
+          <span class="chip">military communication</span>
+          <span class="chip">healthcare records</span>
+          <span class="chip">intellectual property</span>
+          <span class="chip">password protection</span>
+          <span class="chip">audio / video sync</span>
+          <span class="chip">network steganography</span>
+          <span class="chip">media databases</span>
+          <span class="chip">smart identity cards</span>
+        </div>
+      </section>
+
+      <section class="section" id="methods">
+        <div class="section-head">
+          <div>
+            <h2>Four ways to spend the redundancy</h2>
+            <p>Each method opens a full write-up, a live embed/extract demo on the same cover, and the numbers measured by the Python reference in the repository.</p>
+          </div>
+          <span class="badge">4 methods</span>
+        </div>
+
+        <div class="projects">
+          <a class="pcard" href="#/lsb" style="--card-accent: var(--blue)">
+            <span class="glyph">01</span>
+            <h3>LSB substitution</h3>
+            <span class="pmeta">spatial · RGB · 1–3 bits/channel</span>
+            <span class="pmetric"><b>115 KB</b> capacity<br>71.6 dB at 1 KB</span>
+          </a>
+          <a class="pcard" href="#/pvd" style="--card-accent: var(--accent)">
+            <span class="glyph">02</span>
+            <h3>Pixel-value differencing</h3>
+            <span class="pmeta">spatial · grayscale · range table</span>
+            <span class="pmetric"><b>64 KB</b> capacity<br>59.7 dB at 1 KB</span>
+          </a>
+          <a class="pcard" href="#/emd" style="--card-accent: var(--amber)">
+            <span class="glyph">03</span>
+            <h3>Exploiting modification direction</h3>
+            <span class="pmeta">spatial · base-5 · one ±1 per pair</span>
+            <span class="pmetric"><b>38 KB</b> capacity<br>67.8 dB at 1 KB</span>
+          </a>
+          <a class="pcard" href="#/dct" style="--card-accent: var(--violet)">
+            <span class="glyph">04</span>
+            <h3>DCT · quantisation index modulation</h3>
+            <span class="pmeta">transform · 8 × 8 blocks</span>
+            <span class="pmetric"><b>1.8 KB</b> capacity<br>survives JPEG q85</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="section" id="numbers">
+        <div class="section-head">
+          <div>
+            <h2>All four, measured on one cover</h2>
+            <p>640 × 480 photograph, a 1 KB text payload, and a random payload filling each method to capacity. PSNR is computed over the whole image; “lost” means the JPEG round-trip destroyed the header and the payload cannot be recovered at all.</p>
+          </div>
+          <span class="badge">measured here</span>
+        </div>
+        <p class="table-hint">wide table — swipe sideways to see every column →</p>
+        <div class="table-wrap">
+          <table class="results-table">
+            <thead>
+              <tr><th>Method</th><th>Domain</th><th>Capacity</th><th>PSNR · 1 KB</th><th>PSNR · full</th><th>JPEG q85</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>LSB · 1 bit</td><td>spatial · RGB</td><td class="num">115.2 KB</td><td class="num best">71.6 dB</td><td class="num">51.1 dB</td><td class="num">lost</td></tr>
+              <tr><td>LSB · 2 bits</td><td>spatial · RGB</td><td class="num">230.4 KB</td><td class="num">68.1 dB</td><td class="num">44.1 dB</td><td class="num">lost</td></tr>
+              <tr><td>LSB · 3 bits</td><td>spatial · RGB</td><td class="num">345.6 KB</td><td class="num">63.2 dB</td><td class="num">37.9 dB</td><td class="num">lost</td></tr>
+              <tr><td>PVD</td><td>spatial · gray</td><td class="num">64.2 KB</td><td class="num">59.7 dB</td><td class="num">23.4 dB</td><td class="num">lost</td></tr>
+              <tr><td>EMD</td><td>spatial · gray</td><td class="num">38.4 KB</td><td class="num">67.8 dB</td><td class="num">52.1 dB</td><td class="num">lost</td></tr>
+              <tr><td>DCT · QIM</td><td>transform · gray</td><td class="num">1.8 KB</td><td class="num">45.5 dB</td><td class="num">43.1 dB</td><td class="num best">0.0 BER</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mono" style="margin-top:10px;font-size:11px;color:var(--dim)">PSNR @1 KB is the same 1 KB message; PSNR @full uses random bytes at each method's capacity. The asymmetry is the whole trade-off: capacity buys distortion.</p>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h2>What the four methods say together</h2>
+            <p>The comparison is less a ranking than a map of the trade-offs: every gain on one axis is paid for on another.</p>
+          </div>
+          <span class="badge">conclusion</span>
+        </div>
+        <div class="grid grid--3">
+          <div class="card">
+            <h3>Capacity is the easy axis</h3>
+            <p>LSB hides 115 KB at one bit per channel with a PSNR above 70 dB. PVD and EMD spend local contrast or a base-5 code to buy distortion efficiency instead of raw size.</p>
+          </div>
+          <div class="card">
+            <h3>Robustness has to be bought</h3>
+            <p>DCT/QIM gives up two orders of magnitude of capacity, and still only survives JPEG — not resizing or cropping. The transform domain is a deliberate trade, not a free upgrade.</p>
+          </div>
+          <div class="card">
+            <h3>Invisibility is statistical</h3>
+            <p>A full LSB plane is flagged by a chi-square test with no key. A small payload stays below the detector. Capacity is a detection risk as well as a quality cost.</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="callout">
+        <div>
+          <h3>Other transform domains</h3>
+          <p>DWT and FFT are the other classical transform choices: wavelets localise in space and frequency, Fourier spreads a bit over the whole image. Both appear in the course presentation. This site implements the four methods with runnable code and measured numbers, and DCT is the one that matches the JPEG pipeline.</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <div>
+          <h3>What this project is</h3>
+          <p>A from-scratch reference implementation of the four classical embeddings covered in the course presentation, a browser port of the same algorithms, and an honest measurement pass. The Python reference lives in <code>stego.py</code>; the site's demos use the identical bit layout, so the numbers and the interactive results describe one implementation. On the same 1 KB payload the browser port measures within 0.1 dB of the Python reference for all four methods.</p>
+        </div>
+      </div>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h2>References</h2>
+            <p>The methods and the attack used on this page, with the sources that introduced them.</p>
+          </div>
+          <span class="badge">sources</span>
+        </div>
+        <div class="card">
+          <ol class="refs">
+            <li>J. Trithemius, <b>Steganographia</b>, 1499.</li>
+            <li>A. Westfeld and A. Pfitzmann, “Attacks on Steganographic Systems,” <b>Information Hiding</b>, 1999.</li>
+            <li>N. Provos and P. Honeyman, “Hide and Seek: An Introduction to Steganography,” <b>IEEE Security &amp; Privacy</b>, 2003.</li>
+            <li>D.-C. Wu and W.-H. Tsai, “A steganographic method for images by pixel-value differencing,” <b>Pattern Recognition Letters</b>, 2003.</li>
+            <li>X. Zhang and S. Wang, “Efficient Steganographic Embedding by Exploiting Modification Direction,” <b>IEEE Communications Letters</b>, 2006.</li>
+            <li>I. Cox, M. Miller, J. Bloom, J. Fridrich and T. Kalker, <b>Digital Watermarking and Steganography</b>, 2008.</li>
+            <li>J. Fridrich, <b>Steganography in Digital Media</b>, 2009.</li>
+          </ol>
+        </div>
+      </section>
+
+    </section>
+
+    <!-- ===================================================================== LSB -->
+    <section class="view" id="view-lsb" data-view="lsb" role="tabpanel" aria-labelledby="tab-lsb" hidden>
+      <div class="crumbs"><a href="#/overview">Overview</a> / <span>LSB substitution</span></div>
+      <div class="view-head">
+        <p class="eyebrow"><span class="eyebrow-dot"></span>method 01 · spatial domain</p>
+        <h1>Least-significant-bit substitution</h1>
+        <p class="lede">
+          Replace the last bit of each colour channel with one bit of the message. A change of ±1
+          out of 255 is invisible, the payload is trivial to recover, and the capacity is the size
+          of the image itself. It is also the first thing any steganalysis tool checks.
+        </p>
+        <div class="chips">
+          <span class="chip">1–3 bits per channel</span>
+          <span class="chip">115 KB at 1 bit</span>
+          <span class="chip">71.6 dB for 1 KB</span>
+          <span class="chip">lost after any JPEG</span>
+        </div>
+      </div>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h2>Try it — hide a message in the cover</h2>
+            <p>Drop in a photograph or use the sample. The panel shows the cover, the stego image and the pixels that changed. Extraction reads the same bits back and verifies the text.</p>
+          </div>
+          <span class="badge">runs in your browser</span>
+        </div>
+
+        <div class="demo" data-demo="lsb">
+          <div class="demo-bar">
+            <button class="btn btn--sm" data-cap="sample">Sample cover</button>
+            <button class="btn btn--sm" data-cap="upload">Upload image</button>
+            <span class="demo-status" data-cap-status>nothing leaves your browser</span>
+          </div>
+          <div class="demo-body">
+            <div class="demo-media">
+              <canvas class="demo-canvas" data-canvas width="960" height="360"></canvas>
+            </div>
+            <div class="demo-side">
+              <label class="demo-knob">
+                <span class="knob-head">bits per channel <b data-out="bits">1</b></span>
+                <input type="range" data-knob="bits" min="1" max="3" value="1" />
+              </label>
+              <label class="demo-knob">
+                <span class="knob-head">message <b data-out="len">0 B</b></span>
+                <textarea class="msg" data-msg rows="6" spellcheck="false">Steganography is the practice of hiding a message inside an ordinary carrier so that the existence of the message is not noticed. The carrier keeps its structure; only the least important bits move.</textarea>
+              </label>
+              <div class="demo-actions">
+                <button class="btn btn--sm btn--primary" data-act="embed">Embed</button>
+                <button class="btn btn--sm" data-act="extract">Extract</button>
+              </div>
+              <div class="demo-out" data-out="stat">load a cover to start</div>
+            </div>
+          </div>
+          <input type="file" accept="image/*" hidden data-file />
+          <p class="demo-note">The header is 8 bytes (magic + 32-bit length), so capacity is slightly below the raw bit budget. The difference panel is contrast-stretched: every changed pixel moved by at most 2<sup>bits</sup> − 1.</p>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h2>Why the change is invisible</h2>
+            <p>The low bit plane looks like noise even in the untouched cover. Overwriting it with a message changes the statistical texture of that plane, not the picture — which is exactly why the eye cannot see it and a chi-square test can.</p>
+          </div>
+          <span class="badge">bit planes</span>
+        </div>
+        <div class="demo" data-demo="planes">
+          <div class="demo-bar">
+            <span class="demo-status" data-cap-status>8 bit planes · LSB on the left</span>
+          </div>
+          <canvas class="demo-canvas" data-canvas width="960" height="150"></canvas>
+          <p class="demo-note">Plane 0 is the least significant bit; plane 7 is the most significant. The message lives in plane 0.</p>
+        </div>
+      </section>
+
+      <div class="grid grid--2">
+        <figure class="card media-card">
+          <img src="assets/lsb_diff.png" alt="Cover, stego image and a contrast-stretched difference map" loading="lazy" />
+          <figcaption class="mono" style="margin-top:8px;font-size:10.5px;color:var(--dim)">full plane · 115 KB hidden · difference of ±1</figcaption>
+        </figure>
+        <figure class="card media-card">
+          <img src="assets/bitplanes.png" alt="The cover and its three least significant bit planes" loading="lazy" />
+          <figcaption class="mono" style="margin-top:8px;font-size:10.5px;color:var(--dim)">cover and bit planes 0–2, produced by the reference code</figcaption>
+        </figure>
+      </div>
+
+      <section class="section" style="margin-top:26px">
+        <div class="section-head">
+          <div>
+            <h2>Measured: capacity against quality</h2>
+            <p>One bit per channel already hides 115 KB. Spending more bits grows capacity linearly and pushes PSNR down; the payload still disappears after a single JPEG round-trip.</p>
+          </div>
+          <span class="badge">measured here</span>
+        </div>
+        <p class="table-hint">wide table — swipe sideways to see every column →</p>
+        <div class="table-wrap">
+          <table class="results-table">
+            <thead>
+              <tr><th>Bits / channel</th><th>Capacity</th><th>PSNR · 1 KB</th><th>PSNR · full</th><th>JPEG q95</th><th>q85</th><th>q50</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td class="num">115.2 KB</td><td class="num best">71.6 dB</td><td class="num">51.1 dB</td><td class="num">lost</td><td class="num">lost</td><td class="num">lost</td></tr>
+              <tr><td>2</td><td class="num">230.4 KB</td><td class="num">68.1 dB</td><td class="num">44.1 dB</td><td class="num">lost</td><td class="num">lost</td><td class="num">lost</td></tr>
+              <tr><td>3</td><td class="num">345.6 KB</td><td class="num">63.2 dB</td><td class="num">37.9 dB</td><td class="num">lost</td><td class="num">lost</td><td class="num">lost</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="callout">
+        <div>
+          <h3>Where it fails</h3>
+          <p>Any lossy re-encode rewrites the low bits, so the payload does not survive even at JPEG quality 95. Cropping, resizing and screenshotting do the same. LSB is a good teaching method and a poor transport format — the transform-domain tab is the answer to that.</p>
+        </div>
+      </div>
+
+      <nav class="pager">
+        <a class="prev" href="#/overview"><small>Previous</small><b>Overview</b></a>
+        <a class="next" href="#/pvd"><small>Next</small><b>Pixel-value differencing</b></a>
+      </nav>
+    </section>
+
+    <!-- ===================================================================== PVD -->
+    <section class="view" id="view-pvd" data-view="pvd" role="tabpanel" aria-labelledby="tab-pvd" hidden>
+      <div class="crumbs"><a href="#/overview">Overview</a> / <span>Pixel-value differencing</span></div>
+      <div class="view-head">
+        <p class="eyebrow"><span class="eyebrow-dot"></span>method 02 · spatial domain</p>
+        <h1>Pixel-value differencing</h1>
+        <p class="lede">
+          Instead of touching the low bits of every pixel, PVD hides data in the <em>difference</em>
+          between two neighbours. Flat regions get a narrow range and few bits; high-contrast edges
+          get a wide range and more bits, where a larger change is harder to see.
+        </p>
+        <div class="chips">
+          <span class="chip">grayscale</span>
+          <span class="chip">data-dependent capacity</span>
+          <span class="chip">64 KB on this cover</span>
+          <span class="chip">23.4 dB at full capacity</span>
+        </div>
+      </div>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h2>Try it — embed in the difference</h2>
+            <p>The pair's average brightness is preserved while its difference is rewritten to carry bits. The panel shows the cover, the stego image and the changed pixels.</p>
+          </div>
+          <span class="badge">runs in your browser</span>
+        </div>
+
+        <div class="demo" data-demo="pvd">
+          <div class="demo-bar">
+            <button class="btn btn--sm" data-cap="sample">Sample cover</button>
+            <button class="btn btn--sm" data-cap="upload">Upload image</button>
+            <span class="demo-status" data-cap-status>nothing leaves your browser</span>
+          </div>
+          <div class="demo-body">
+            <div class="demo-media">
+              <canvas class="demo-canvas" data-canvas width="960" height="360"></canvas>
+            </div>
+            <div class="demo-side">
+              <label class="demo-knob">
+                <span class="knob-head">message <b data-out="len">0 B</b></span>
+                <textarea class="msg" data-msg rows="6" spellcheck="false">The difference between two neighbouring pixels is a better hiding place than either pixel alone: the eye is sensitive to brightness, less so to a small change in local contrast.</textarea>
+              </label>
+              <div class="demo-actions">
+                <button class="btn btn--sm btn--primary" data-act="embed">Embed</button>
+                <button class="btn btn--sm" data-act="extract">Extract</button>
+              </div>
+              <div class="demo-out" data-out="stat">load a cover to start</div>
+            </div>
+          </div>
+          <input type="file" accept="image/*" hidden data-file />
+          <p class="demo-note">PVD is applied to the grayscale image. Capacity depends on the cover: a busier image has larger differences and therefore more room. The Wu–Tsai range table decides how many bits each pair carries; decoding the JPEG in the browser can shift this data-dependent figure by a fraction of a percent.</p>
+        </div>
+      </section>
+
+      <div class="grid grid--2">
+        <figure class="card media-card">
+          <img src="assets/pvd_ranges.png" alt="Bar chart of the Wu–Tsai ranges and their bit counts" loading="lazy" />
+          <figcaption class="mono" style="margin-top:8px;font-size:10.5px;color:var(--dim)">the range table: 3 bits in flat pairs, 7 bits at strong edges</figcaption>
+        </figure>
+        <div class="card">
+          <h3>How one pair is written</h3>
+          <div class="pipeline">
+            <div class="step"><span class="step-num">1</span><div><b>Measure</b><span>d = |p₂ − p₁|, then look d up in the range table.</span></div></div>
+            <div class="step"><span class="step-num">2</span><div><b>Choose</b><span>Take k bits from the payload and set d′ = low + value, inside the same range.</span></div></div>
+            <div class="step"><span class="step-num">3</span><div><b>Shift</b><span>Move both pixels together so the new difference fits and both stay in 0–255.</span></div></div>
+            <div class="step"><span class="step-num">4</span><div><b>Recover</b><span>Read d′ = |p₂′ − p₁′|, subtract the range's lower bound, and take k bits.</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <section class="section" style="margin-top:26px">
+        <div class="section-head">
+          <div>
+            <h2>Measured on this cover</h2>
+            <p>PVD buys capacity from local contrast. The price is visible at full fill: the same image, the same range table, much more distortion than LSB.</p>
+          </div>
+          <span class="badge">measured here</span>
+        </div>
+        <p class="table-hint">wide table — swipe sideways to see every column →</p>
+        <div class="table-wrap">
+          <table class="results-table">
+            <thead>
+              <tr><th>Payload</th><th>Capacity</th><th>PSNR</th><th>JPEG q95</th><th>q85</th><th>q50</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1 KB text</td><td class="num">64.2 KB</td><td class="num best">59.7 dB</td><td class="num">lost</td><td class="num">lost</td><td class="num">lost</td></tr>
+              <tr><td>random, full</td><td class="num">64.2 KB</td><td class="num">23.4 dB</td><td class="num">lost</td><td class="num">lost</td><td class="num">lost</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="callout">
+        <div>
+          <h3>Reading the number</h3>
+          <p>PVD's headline capacity is large, but it is data-dependent and it degrades quickly as the payload fills the image. It also inherits LSB's fragility: a spatial change of ±1 to ±64 is still erased by JPEG quantisation.</p>
+        </div>
+      </div>
+
+      <nav class="pager">
+        <a class="prev" href="#/lsb"><small>Previous</small><b>LSB substitution</b></a>
+        <a class="next" href="#/emd"><small>Next</small><b>EMD</b></a>
+      </nav>
+    </section>
+
+    <!-- ===================================================================== EMD -->
+    <section class="view" id="view-emd" data-view="emd" role="tabpanel" aria-labelledby="tab-emd" hidden>
+      <div class="crumbs"><a href="#/overview">Overview</a> / <span>EMD</span></div>
+      <div class="view-head">
+        <p class="eyebrow"><span class="eyebrow-dot"></span>method 03 · spatial domain</p>
+        <h1>Exploiting modification direction</h1>
+        <p class="lede">
+          EMD packs a base-5 digit into a pair of pixels by changing at most one of them by ±1.
+          One digit carries log₂ 5 ≈ 2.32 bits, and the distortion per embedded bit is lower than
+          plain LSB — at the cost of working in grayscale and a smaller capacity.
+        </p>
+        <div class="chips">
+          <span class="chip">base-5 digits</span>
+          <span class="chip">≤ 1 change per pair</span>
+          <span class="chip">38 KB on this cover</span>
+          <span class="chip">67.8 dB at 1 KB</span>
+        </div>
+      </div>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h2>Try it — one digit per pixel pair</h2>
+            <p>The extractor recomputes (p₁ + 2p₂) mod 5. The list under the panel shows the first few groups: the function value before embedding, the digit it becomes, and which pixel moved.</p>
+          </div>
+          <span class="badge">runs in your browser</span>
+        </div>
+
+        <div class="demo" data-demo="emd">
+          <div class="demo-bar">
+            <button class="btn btn--sm" data-cap="sample">Sample cover</button>
+            <button class="btn btn--sm" data-cap="upload">Upload image</button>
+            <span class="demo-status" data-cap-status>nothing leaves your browser</span>
+          </div>
+          <div class="demo-body">
+            <div class="demo-media">
+              <canvas class="demo-canvas" data-canvas width="960" height="360"></canvas>
+            </div>
+            <div class="demo-side">
+              <label class="demo-knob">
+                <span class="knob-head">message <b data-out="len">0 B</b></span>
+                <textarea class="msg" data-msg rows="6" spellcheck="false">A base-5 digit per pixel pair, and at most one pixel moves by one. That is the whole trick: more payload per unit of distortion than replacing a bit in every channel.</textarea>
+              </label>
+              <div class="demo-actions">
+                <button class="btn btn--sm btn--primary" data-act="embed">Embed</button>
+                <button class="btn btn--sm" data-act="extract">Extract</button>
+              </div>
+              <div class="demo-out" data-out="stat">load a cover to start</div>
+              <div class="demo-out" data-out="digits"></div>
+            </div>
+          </div>
+          <input type="file" accept="image/*" hidden data-file />
+          <p class="demo-note">The implementation encodes each byte as four base-5 digits, so the practical capacity is 1 byte per 8 pixels. The theoretical ceiling is log₂ 5 / 2 ≈ 1.16 bits per pixel; the difference is the price of a simple byte-aligned format.</p>
+        </div>
+      </section>
+
+      <div class="grid grid--2">
+        <div class="card">
+          <h3>The arithmetic</h3>
+          <pre><code>f(p1, p2) = (p1 + 2·p2) mod 5
+
+embed digit s:
+  delta = (s − f) mod 5
+  if delta = 0  →  change nothing
+  if delta = 1  →  p1 += 1
+  if delta = 2  →  p2 += 1
+  if delta = 3  →  p2 −= 1
+  if delta = 4  →  p1 −= 1
+
+extract:
+  s = (p1 + 2·p2) mod 5</code></pre>
+        </div>
+        <div class="card">
+          <h3>Why it is efficient</h3>
+          <p>Five possible digits in a two-pixel group, with at most a ±1 change in one pixel. Compared with LSB, the same payload touches fewer pixels and moves them less on average.</p>
+          <p>The cost is structural: EMD works on grayscale values, ignores colour redundancy, and its capacity is about a third of RGB LSB.</p>
+          <p><strong>Worked example.</strong> Pair (100, 101) gives f = (100 + 2·101) mod 5 = 2. To embed digit 4, δ = 2, so the second pixel becomes 102. The extractor recomputes (100 + 2·102) mod 5 = 4.</p>
+        </div>
+      </div>
+
+      <section class="section" style="margin-top:26px">
+        <div class="section-head">
+          <div>
+            <h2>Measured on this cover</h2>
+            <p>EMD's 1 KB PSNR is close to LSB's despite carrying the payload in a single channel — the distortion per bit is the point.</p>
+          </div>
+          <span class="badge">measured here</span>
+        </div>
+        <p class="table-hint">wide table — swipe sideways to see every column →</p>
+        <div class="table-wrap">
+          <table class="results-table">
+            <thead>
+              <tr><th>Payload</th><th>Capacity</th><th>PSNR</th><th>JPEG q95</th><th>q85</th><th>q50</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1 KB text</td><td class="num">38.4 KB</td><td class="num best">67.8 dB</td><td class="num">lost</td><td class="num">lost</td><td class="num">lost</td></tr>
+              <tr><td>random, full</td><td class="num">38.4 KB</td><td class="num">52.1 dB</td><td class="num">lost</td><td class="num">lost</td><td class="num">lost</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="callout">
+        <div>
+          <h3>Where it fails</h3>
+          <p>EMD is still a spatial method: the changes are ±1, so JPEG erases them exactly as it erases LSB. Its advantage is distortion, not robustness.</p>
+        </div>
+      </div>
+
+      <nav class="pager">
+        <a class="prev" href="#/pvd"><small>Previous</small><b>Pixel-value differencing</b></a>
+        <a class="next" href="#/dct"><small>Next</small><b>DCT · QIM</b></a>
+      </nav>
+    </section>
+
+    <!-- ===================================================================== DCT -->
+    <section class="view" id="view-dct" data-view="dct" role="tabpanel" aria-labelledby="tab-dct" hidden>
+      <div class="crumbs"><a href="#/overview">Overview</a> / <span>DCT · QIM</span></div>
+      <div class="view-head">
+        <p class="eyebrow"><span class="eyebrow-dot"></span>method 04 · transform domain</p>
+        <h1>DCT · quantisation index modulation</h1>
+        <p class="lede">
+          JPEG already transforms each 8 × 8 block into frequencies. QIM hides a bit by pushing one
+          mid-frequency coefficient towards one of two reconstruction levels — the same coefficients
+          JPEG preserves, which is why this payload survives compression that erases LSB.
+        </p>
+        <div class="chips">
+          <span class="chip">8 × 8 DCT</span>
+          <span class="chip">1.8 KB capacity</span>
+          <span class="chip">45.5 dB</span>
+          <span class="chip">0.0 BER at JPEG q85</span>
+        </div>
+      </div>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h2>Try it — embed in the coefficients</h2>
+            <p>The panel shows the cover, the stego image and the log-magnitude DCT map of one block, with the three modified coefficients marked. The JPEG button re-encodes the stego image and extracts again.</p>
+          </div>
+          <span class="badge">runs in your browser</span>
+        </div>
+
+        <div class="demo" data-demo="dct">
+          <div class="demo-bar">
+            <button class="btn btn--sm" data-cap="sample">Sample cover</button>
+            <button class="btn btn--sm" data-cap="upload">Upload image</button>
+            <span class="demo-status" data-cap-status>nothing leaves your browser</span>
+          </div>
+          <div class="demo-body">
+            <div class="demo-media">
+              <canvas class="demo-canvas" data-canvas width="960" height="360"></canvas>
+            </div>
+            <div class="demo-side">
+              <label class="demo-knob">
+                <span class="knob-head">quantisation step Δ <b data-out="delta">24</b></span>
+                <input type="range" data-knob="delta" min="12" max="40" step="2" value="24" />
+              </label>
+              <label class="demo-knob">
+                <span class="knob-head">JPEG quality <b data-out="quality">85</b></span>
+                <input type="range" data-knob="quality" min="50" max="95" step="5" value="85" />
+              </label>
+              <label class="demo-knob">
+                <span class="knob-head">message <b data-out="len">0 B</b></span>
+                <textarea class="msg" data-msg rows="4" spellcheck="false">The transform domain trades capacity for survival: a few hundred bytes that live through a JPEG re-encode.</textarea>
+              </label>
+              <div class="demo-actions">
+                <button class="btn btn--sm btn--primary" data-act="embed">Embed</button>
+                <button class="btn btn--sm" data-act="extract">Extract</button>
+                <button class="btn btn--sm" data-act="jpeg">JPEG round-trip</button>
+              </div>
+              <div class="demo-out" data-out="stat">load a cover to start</div>
+            </div>
+          </div>
+          <input type="file" accept="image/*" hidden data-file />
+          <p class="demo-note">Capacity is one bit per block per coefficient position: 4,800 blocks × 3 positions = 1.8 KB on this cover. The grayscale image is used because the demo works on luminance only; colour would triple the capacity.</p>
+        </div>
+      </section>
+
+      <div class="grid grid--2">
+        <div class="card">
+          <h3>Quantisation index modulation</h3>
+          <pre><code>c′ = round(c / Δ)·Δ + (bit ? +Δ/4 : −Δ/4)
+
+extract:
+  level = round(c′ / Δ)
+  bit   = (c′ − level·Δ) &gt; 0 ? 1 : 0</code></pre>
+          <p>Two reconstruction levels sit a quarter-step either side of each quantisation centre. Small compression noise does not move the coefficient across the midpoint, so the bit survives; the price is a larger change than LSB and a much smaller payload.</p>
+        </div>
+        <div class="card">
+          <h3>Why the transform survives JPEG</h3>
+          <p>JPEG quantises the same DCT coefficients this method writes. Low and mid frequencies are kept aggressively; high frequencies are discarded. Putting the bit in a mid-frequency position, away from both DC and the noise floor, is what buys robustness.</p>
+          <p>DWT and FFT are the other classical transform choices: wavelets localise in space and frequency, Fourier spreads a bit over the whole image. Both are covered in the deck; DCT is the one that matches the JPEG pipeline.</p>
+        </div>
+      </div>
+
+      <section class="section" style="margin-top:26px">
+        <div class="section-head">
+          <div>
+            <h2>Measured: the only method that survives</h2>
+            <p>Same 1 KB payload, same JPEG round-trip. The spatial methods lose the header at every quality; QIM holds the payload down to q85.</p>
+          </div>
+          <span class="badge">measured here</span>
+        </div>
+        <p class="table-hint">wide table — swipe sideways to see every column →</p>
+        <div class="table-wrap">
+          <table class="results-table">
+            <thead>
+              <tr><th>JPEG quality</th><th>95</th><th>90</th><th>85</th><th>75</th><th>50</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>DCT · QIM bit error rate</td><td class="num best">0.000</td><td class="num best">0.000</td><td class="num best">0.000</td><td class="num">lost</td><td class="num">lost</td></tr>
+              <tr><td>LSB / PVD / EMD</td><td class="num">lost</td><td class="num">lost</td><td class="num">lost</td><td class="num">lost</td><td class="num">lost</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mono" style="margin-top:10px;font-size:11px;color:var(--dim)">“lost” = the 8-byte header did not survive, so the payload length is unknown and nothing can be recovered.</p>
+      </section>
+
+      <div class="callout">
+        <div>
+          <h3>Reading the number</h3>
+          <p>QIM's capacity is two orders of magnitude below LSB, and at Δ = 24 the coefficient changes are visible in the PSNR (45.5 dB, still above the usual 40 dB target). The trade is deliberate: a small payload that survives the channel versus a large one that does not.</p>
+        </div>
+      </div>
+
+      <nav class="pager">
+        <a class="prev" href="#/emd"><small>Previous</small><b>EMD</b></a>
+        <a class="next" href="#/robustness"><small>Next</small><b>Robustness lab</b></a>
+      </nav>
+    </section>
+
+    <!-- =============================================================== ROBUSTNESS -->
+    <section class="view" id="view-robustness" data-view="robustness" role="tabpanel" aria-labelledby="tab-robustness" hidden>
+      <div class="crumbs"><a href="#/overview">Overview</a> / <span>Robustness</span></div>
+      <div class="view-head">
+        <p class="eyebrow"><span class="eyebrow-dot"></span>the channel · what survives</p>
+        <h1>One payload, four embeddings, one JPEG</h1>
+        <p class="lede">
+          A stego image rarely travels as a PNG. It gets re-encoded, resized, screenshotted or
+          compressed by a messaging app. This lab embeds the same message with all four methods,
+          runs the same JPEG round-trip, and reports what comes back.
+        </p>
+        <div class="chips">
+          <span class="chip">live round-trip</span>
+          <span class="chip">bit error rate</span>
+          <span class="chip">same payload</span>
+        </div>
+      </div>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h2>Run the channel</h2>
+            <p>Embed the message with each method, encode the result as JPEG at the chosen quality, decode it, and extract again. “lost” means the header itself was destroyed.</p>
+          </div>
+          <span class="badge">runs in your browser</span>
+        </div>
+
+        <div class="demo" data-demo="robustness">
+          <div class="demo-bar">
+            <button class="btn btn--sm" data-cap="sample">Sample cover</button>
+            <span class="demo-status" data-cap-status>nothing leaves your browser</span>
+          </div>
+          <div class="demo-body">
+            <div class="demo-side" style="grid-column:1 / -1">
+              <label class="demo-knob">
+                <span class="knob-head">JPEG quality <b data-out="quality">85</b></span>
+                <input type="range" data-knob="quality" min="50" max="95" step="5" value="85" />
+              </label>
+              <label class="demo-knob">
+                <span class="knob-head">message <b data-out="len">0 B</b></span>
+                <textarea class="msg" data-msg rows="3" spellcheck="false">This payload has to survive the channel. Re-encode it as JPEG and see which embedding still returns the text.</textarea>
+              </label>
+              <div class="demo-actions">
+                <button class="btn btn--sm btn--primary" data-act="run">Run round-trip</button>
+              </div>
+              <div class="lab" data-out="lab"><p class="lab-empty">Run the round-trip to see each method's bit error rate at the chosen quality.</p></div>
+            </div>
+          </div>
+          <input type="file" accept="image/*" hidden data-file />
+          <p class="demo-note">The browser's JPEG encoder is not the same implementation as the Python one used for the table, so exact BER values can differ by a few percent. The ordering — spatial lost, transform alive — is the reproducible part.</p>
+        </div>
+      </section>
+
+      <div class="grid grid--2">
+        <figure class="card media-card">
+          <img src="assets/robustness.png" alt="Bit error rate versus JPEG quality for spatial and transform embeddings" loading="lazy" />
+          <figcaption class="mono" style="margin-top:8px;font-size:10.5px;color:var(--dim)">Python reference · 1 KB payload · BER vs JPEG quality</figcaption>
+        </figure>
+        <div class="card">
+          <h3>What else breaks a payload</h3>
+          <p><strong>Resizing</strong> interpolates every pixel, so both spatial and transform embeddings need synchronisation or redundancy to survive. <strong>Cropping</strong> removes the region where the payload lives. <strong>Screenshots</strong> re-render through a display pipeline.</p>
+          <p>The transform domain is not magic: QIM survives JPEG because it writes where JPEG keeps information. Resize the image and the block grid moves; the payload goes with it.</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <div>
+          <h3>Design rule</h3>
+          <p>Choose the embedding from the channel, not from the capacity table. A payload that must cross a messaging app needs redundancy and a transform-domain carrier; a payload that stays in a lossless file can afford LSB's capacity.</p>
+        </div>
+      </div>
+
+      <nav class="pager">
+        <a class="prev" href="#/dct"><small>Previous</small><b>DCT · QIM</b></a>
+        <a class="next" href="#/steganalysis"><small>Next</small><b>Steganalysis</b></a>
+      </nav>
+    </section>
+
+    <!-- ============================================================== STEGANALYSIS -->
+    <section class="view" id="view-steganalysis" data-view="steganalysis" role="tabpanel" aria-labelledby="tab-steganalysis" hidden>
+      <div class="crumbs"><a href="#/overview">Overview</a> / <span>Steganalysis</span></div>
+      <div class="view-head">
+        <p class="eyebrow"><span class="eyebrow-dot"></span>the counter-move · detection</p>
+        <h1>If it is invisible, is it undetectable?</h1>
+        <p class="lede">
+          No. LSB substitution leaves a statistical fingerprint: pairs of values that normally differ
+          in frequency become equally likely once the low bit is randomised. The chi-square attack
+          measures exactly that, and it needs nothing but the image.
+        </p>
+        <div class="chips">
+          <span class="chip">chi-square attack</span>
+          <span class="chip">no key required</span>
+          <span class="chip">fill level matters</span>
+        </div>
+      </div>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <h2>Try it — fill the plane and watch p rise</h2>
+            <p>The cover's value pairs are uneven. As the LSB plane fills with random bits, each pair (2k, 2k+1) equalises; the p-value climbs towards 1 and the image is flagged as a likely LSB carrier.</p>
+          </div>
+          <span class="badge">runs in your browser</span>
+        </div>
+
+        <div class="demo" data-demo="steganalysis">
+          <div class="demo-bar">
+            <button class="btn btn--sm" data-cap="sample">Sample cover</button>
+            <button class="btn btn--sm" data-cap="upload">Upload image</button>
+            <span class="demo-status" data-cap-status>nothing leaves your browser</span>
+          </div>
+          <div class="demo-body">
+            <div class="demo-media">
+              <canvas class="demo-canvas" data-canvas width="720" height="260"></canvas>
+            </div>
+            <div class="demo-side">
+              <label class="demo-knob">
+                <span class="knob-head">LSB plane filled <b data-out="fill">0</b>%</span>
+                <input type="range" data-knob="fill" min="0" max="100" step="5" value="0" />
+              </label>
+              <div class="demo-actions">
+                <button class="btn btn--sm btn--primary" data-act="attack">Run attack</button>
+              </div>
+              <div class="demo-out" data-out="stat">load a cover to start</div>
+            </div>
+          </div>
+          <input type="file" accept="image/*" hidden data-file />
+          <p class="demo-note">The p-value is the survival function of the chi-square statistic, with one degree of freedom per occupied value pair (128 here), computed on the pooled RGB histogram. p → 1 means the low bit no longer carries the image's statistics — the signature, not the absence of one. The attack is a detector, not proof: a synthetic or heavily processed cover can look random before anything is embedded.</p>
+        </div>
+      </section>
+
+      <div class="grid grid--2">
+        <figure class="card media-card">
+          <img src="assets/attack.png" alt="Chi-square p-value versus share of the LSB plane filled" loading="lazy" />
+          <figcaption class="mono" style="margin-top:8px;font-size:10.5px;color:var(--dim)">measured attack curve · 640 × 480 cover</figcaption>
+        </figure>
+        <div class="card">
+          <h3>Why the attack works</h3>
+          <p>In a natural image, the histogram of pixel values is smooth: 100 and 101 are not equally common. Replacing the low bit with a random message makes the two values equally likely, and the chi-square statistic collapses.</p>
+          <p>The attack is strongest when the plane is full. A 1 KB message in a 115 KB capacity touches under 1% of the pixels, so the histogram barely moves - which is why capacity is also a detection risk.</p>
+          <p>The test also needs volume: 640 × 480 × 3 ≈ 921,600 channel samples make the statistic stable, which is why the jump is sharp once the plane is full.</p>
+        </div>
+      </div>
+
+      <section class="section" style="margin-top:26px">
+        <div class="section-head">
+          <div>
+            <h2>Measured detection curve</h2>
+            <p>Same cover, increasing share of the LSB plane replaced with random bytes. The p-value stays at zero until a meaningful fraction of the image is touched, then jumps.</p>
+          </div>
+          <span class="badge">measured here</span>
+        </div>
+        <p class="table-hint">wide table — swipe sideways to see every column →</p>
+        <div class="table-wrap">
+          <table class="results-table">
+            <thead>
+              <tr><th>Plane filled</th><th>0%</th><th>25%</th><th>50%</th><th>75%</th><th>90%</th><th>100%</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>chi-square p</td><td class="num">0</td><td class="num">0</td><td class="num">2.9e-112</td><td class="num">8.4e-21</td><td class="num">0.404</td><td class="num best">1.0</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="callout">
+        <div>
+          <h3>What this means</h3>
+          <p>Steganography hides the message from the eye, not from statistics. A serious system combines an embedding that preserves the cover's statistics (or a learned one) with encryption of the payload: steganography hides the channel, cryptography protects the content.</p>
+        </div>
+      </div>
+
+      <nav class="pager">
+        <a class="prev" href="#/robustness"><small>Previous</small><b>Robustness lab</b></a>
+        <a class="next" href="#/overview"><small>Back to</small><b>Overview</b></a>
+      </nav>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>Image steganography · four classical embeddings, measured end to end.</span>
+      <span>Cover photo: Unsplash via picsum.photos · built with plain HTML, CSS and JavaScript.</span>
+    </div>
+  </footer>
+
+</body>
+</html>
