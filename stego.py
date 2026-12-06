@@ -98,7 +98,7 @@ def lsb_embed(cover: Image.Image, payload: bytes, bits: int = 1) -> Image.Image:
             if pos < need and (stream[pos >> 3] >> (7 - (pos & 7))) & 1:
                 value |= 1 << bit
             pos += 1
-        flat[idx] = (flat[idx] & ~mask) | value
+        flat[idx] = (flat[idx] & (0xFF ^ mask)) | value
     return Image.fromarray(arr, "RGB")
 
 
