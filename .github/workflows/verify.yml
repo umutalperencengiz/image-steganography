@@ -1,0 +1,52 @@
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    name: Reproduce measurements and figures
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+
+      - name: Regenerate measured.json, covers and figures
+        run: |
+          python evaluate.py
+          python make_figures.py
+
+      - name: Check the published site is complete
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          root = Path("docs")
+          needed = [
+              root / "index.html",
+              root / "static" / "site.css",
+              root / "static" / "site.js",
+              root / "static" / "demos.js",
+              root / "static" / "demos-ui.js",
+              root / "data" / "measured.json",
+              root / "assets" / "cover_demo.jpg",
+          ]
+          missing = [str(p) for p in needed if not p.is_file()]
+          if missing:
+              raise SystemExit(f"missing site files: {missing}")
+          print(f"site OK: {len(needed)} required files present")
+          PY

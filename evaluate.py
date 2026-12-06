@@ -9,6 +9,7 @@ from __future__ import annotations
 import io
 import json
 import time
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
@@ -16,9 +17,9 @@ from scipy.stats import chi2
 
 import stego
 
-ROOT = r"C:\Users\umuta\OneDrive\Masaüstü\ImageSteganography"
-ASSETS = ROOT + r"\docs\assets"
-DATA = ROOT + r"\docs\data"
+ROOT = Path(__file__).resolve().parent
+ASSETS = ROOT / "docs" / "assets"
+DATA = ROOT / "docs" / "data"
 
 PAYLOAD_BYTES = 1024
 MESSAGE = (
@@ -60,13 +61,13 @@ def chi_square_p(gray: np.ndarray) -> float:
 
 
 def main() -> None:
-    full = Image.open(ASSETS + r"\cover_raw.jpg").convert("RGB")
-    full.save(ASSETS + r"\cover.jpg", quality=92)
+    full = Image.open(ASSETS / "cover_raw.jpg").convert("RGB")
+    full.save(ASSETS / "cover.jpg", quality=92)
 
     # centre 4:3 crop used by the demos (fast enough for a phone browser)
     w, h = full.size
     crop = full.crop(((w - 640) // 2, (h - 480) // 2, (w + 640) // 2, (h + 480) // 2))
-    crop.save(ASSETS + r"\cover_demo.jpg", quality=94)
+    crop.save(ASSETS / "cover_demo.jpg", quality=94)
 
     cover = crop
     gray_cover = np.asarray(cover.convert("L"), dtype=np.uint8)
@@ -196,7 +197,7 @@ def main() -> None:
     if not all(checks.values()):
         raise SystemExit(f"round-trip failure: {checks}")
 
-    with open(DATA + r"\measured.json", "w", encoding="utf-8") as fh:
+    with open(DATA / "measured.json", "w", encoding="utf-8") as fh:
         json.dump(results, fh, indent=2)
         fh.write("\n")
 

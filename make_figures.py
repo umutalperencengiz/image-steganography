@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import matplotlib
 
@@ -13,8 +14,9 @@ from PIL import Image
 
 import stego
 
-ROOT = r"C:\Users\umuta\OneDrive\Masaüstü\ImageSteganography"
-ASSETS = ROOT + r"\docs\assets"
+ROOT = Path(__file__).resolve().parent
+ASSETS = ROOT / "docs" / "assets"
+DATA = ROOT / "docs" / "data"
 
 BG = "#070a0f"
 FG = "#e7eef7"
@@ -41,7 +43,7 @@ plt.rcParams.update(
 
 
 def save(fig, name: str) -> None:
-    fig.savefig(ASSETS + "\\" + name, dpi=160, bbox_inches="tight", pad_inches=0.15)
+    fig.savefig(ASSETS / name, dpi=160, bbox_inches="tight", pad_inches=0.15)
     plt.close(fig)
     print("wrote", name)
 
@@ -153,8 +155,9 @@ def robustness(data: dict) -> None:
 
 
 def main() -> None:
-    cover = Image.open(ASSETS + r"\cover_demo.jpg").convert("RGB")
-    data = json.load(open(ROOT + r"\docs\data\measured.json", encoding="utf-8"))
+    cover = Image.open(ASSETS / "cover_demo.jpg").convert("RGB")
+    with open(DATA / "measured.json", encoding="utf-8") as fh:
+        data = json.load(fh)
     payload = data["payload"]["text"].encode("utf-8")
 
     bitplanes(cover)

@@ -23,7 +23,7 @@
         "capacity_bytes": 115192,
         "psnr_db": 71.59,
         "ssim": 1.0,
-        "embed_ms": 16.8,
+        "embed_ms": 17.4,
         "ber": {
           "95": {
             "ber": 0.5,
@@ -53,7 +53,7 @@
         "capacity_bytes": 230392,
         "psnr_db": 68.14,
         "ssim": 1.0,
-        "embed_ms": 9.3,
+        "embed_ms": 11.7,
         "ber": {
           "95": {
             "ber": 0.5,
@@ -83,7 +83,7 @@
         "capacity_bytes": 345592,
         "psnr_db": 63.16,
         "ssim": 0.9999,
-        "embed_ms": 7.0,
+        "embed_ms": 9.0,
         "ber": {
           "95": {
             "ber": 0.5,
@@ -151,7 +151,7 @@
     "full_psnr_db": 23.38,
     "psnr_db": 59.66,
     "ssim": 0.9994,
-    "embed_ms": 4.9,
+    "embed_ms": 5.6,
     "ber": {
       "95": {
         "ber": 0.5,
@@ -180,7 +180,7 @@
     "full_psnr_db": 52.11,
     "psnr_db": 67.8,
     "ssim": 0.9999,
-    "embed_ms": 7.6,
+    "embed_ms": 7.7,
     "ber": {
       "95": {
         "ber": 0.5,
@@ -209,7 +209,7 @@
     "full_psnr_db": 43.09,
     "psnr_db": 45.48,
     "ssim": 0.9904,
-    "embed_ms": 93.7,
+    "embed_ms": 93.6,
     "delta": 24.0,
     "ber": {
       "95": {

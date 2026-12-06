@@ -1,11 +1,20 @@
 # Image steganography — four classical embeddings, measured
 
+[![verify](https://github.com/umutalperencengiz/image-steganography/actions/workflows/verify.yml/badge.svg)](https://github.com/umutalperencengiz/image-steganography/actions/workflows/verify.yml)
+
+**Live demo: https://umutalperencengiz.github.io/image-steganography/** — no
+install, no build step. Every embedding, extraction, JPEG round-trip and
+chi-square test runs in the browser against the same cover image the Python
+reference measures.
+
 A from-scratch reference implementation of four image-steganography methods, a
 browser port of the same algorithms, and a static site that runs every demo live.
+GitHub Pages serves [`docs/`](docs/) on every push to `main`; the
+[`verify` workflow](.github/workflows/verify.yml) runs the Python reference on
+Ubuntu to regenerate the measurements and figures from a clean checkout.
 
-The site is in [`docs/`](docs/) and needs no build step. Open `docs/index.html`
-through a local web server (the demos load a sample JPEG and use canvas, so
-`file://` is not enough):
+To preview the site locally, serve `docs/` over HTTP (the demos load a sample
+JPEG and use canvas, so `file://` is not enough):
 
 ```powershell
 cd docs
@@ -79,13 +88,25 @@ by this attack. Capacity is a detection risk as well as a quality cost.
 
 ## Reproducing
 
+The scripts resolve paths from their own location, so a clean clone runs from
+any working directory and on any OS. This is exactly what the `verify` workflow
+does on Ubuntu whenever `main` is pushed:
+
+```bash
+python -m pip install -r requirements.txt
+python evaluate.py      # rewrites docs/data/measured.json + cover derivatives
+python make_figures.py  # rewrites the PNG figures in docs/assets/
+```
+
+On Windows with a virtual environment:
+
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
-python evaluate.py      # rewrites docs/data/measured.json + cover derivatives
-python make_figures.py  # rewrites the PNG figures in docs/assets/
+python evaluate.py
+python make_figures.py
 ```
 
 `evaluate.py` also verifies that every method recovers the payload exactly from
