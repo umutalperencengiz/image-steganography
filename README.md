@@ -1,7 +1,5 @@
 # Image steganography — four classical embeddings, measured
 
-[![verify](https://github.com/umutalperencengiz/image-steganography/actions/workflows/verify.yml/badge.svg)](https://github.com/umutalperencengiz/image-steganography/actions/workflows/verify.yml)
-
 **Live demo: https://umutalperencengiz.github.io/image-steganography/** — no
 install, no build step. Every embedding, extraction, JPEG round-trip and
 chi-square test runs in the browser against the same cover image the Python
